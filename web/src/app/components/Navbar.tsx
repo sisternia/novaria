@@ -24,6 +24,7 @@ const Navbar: React.FC = () => {
   const [openModal, setOpenModal] = useState(false);
   const [transactions, setTransactions] = useState<any[]>([]);
 
+  // Load user + ví khi load website
   useEffect(() => {
     const stored = localStorage.getItem('user');
     if (stored) {
@@ -31,8 +32,15 @@ const Navbar: React.FC = () => {
       setUserInfo({ id: data.id, username: data.username });
       setIsLoggedIn(true);
     }
+
+    const savedWallet = localStorage.getItem('walletAccount');
+    if (savedWallet) {
+      setWalletAccount(savedWallet);
+      getBalance(savedWallet);
+    }
   }, []);
 
+  // Load lịch sử
   const loadTransactions = async () => {
     if (!userInfo) return;
 
@@ -42,14 +50,17 @@ const Navbar: React.FC = () => {
     setOpenModal(true);
   };
 
+  // Logout
   const handleLogout = () => {
     localStorage.removeItem('user');
+    localStorage.removeItem('walletAccount');
     setIsLoggedIn(false);
     setUserInfo(null);
     setWalletAccount(null);
     setBalance(null);
   };
 
+  // Responsive
   useEffect(() => {
     const handleResize = () => {
       if (window.innerWidth >= 960) {
@@ -59,19 +70,24 @@ const Navbar: React.FC = () => {
         setIsMobile(true);
       }
     };
-
     handleResize();
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  // Get ETH balance
   const getBalance = async (address: string) => {
-    const web3 = new Web3(window.ethereum);
-    const wei = await web3.eth.getBalance(address);
-    const eth = web3.utils.fromWei(wei, 'ether');
-    setBalance(parseFloat(eth).toFixed(4));
+    try {
+      const web3 = new Web3(window.ethereum);
+      const wei = await web3.eth.getBalance(address);
+      const eth = web3.utils.fromWei(wei, 'ether');
+      setBalance(parseFloat(eth).toFixed(4));
+    } catch (e) {
+      console.error(e);
+    }
   };
 
+  // Connect MetaMask
   const connectMetaMask = async () => {
     if (!window.ethereum) {
       alert('Vui lòng cài MetaMask.');
@@ -86,8 +102,12 @@ const Navbar: React.FC = () => {
       });
 
       if (accounts && accounts.length > 0) {
-        setWalletAccount(accounts[0]);
-        await getBalance(accounts[0]);
+        const acc = accounts[0];
+
+        setWalletAccount(acc);
+        localStorage.setItem('walletAccount', acc); // LƯU VÍ CHO CARDITEM
+
+        await getBalance(acc);
       }
     } catch (error) {
       console.error(error);

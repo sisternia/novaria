@@ -36,8 +36,29 @@ const CardBook: React.FC<CardBookProps> = ({
   const [isBuying, setIsBuying] = useState(false);
 
   const handleBuy = async () => {
+
+    // ======================================
+    // 1) KIỂM TRA LOGIN
+    // ======================================
+    const storedUser = localStorage.getItem('user');
+    if (!storedUser) {
+      alert('Vui lòng đăng nhập trước khi mua.');
+      return;
+    }
+
+    const user = JSON.parse(storedUser);
+
+    // ======================================
+    // 2) KIỂM TRA ĐÃ CONNECT METAMASK CHƯA
+    // ======================================
+    const wallet = localStorage.getItem('walletAccount');
+    if (!wallet) {
+      alert('Vui lòng kết nối ví MetaMask trước khi mua.');
+      return;
+    }
+
     if (!window.ethereum) {
-      alert('Vui lòng cài MetaMask và đăng nhập.');
+      alert('Vui lòng cài MetaMask.');
       return;
     }
 
@@ -47,6 +68,7 @@ const CardBook: React.FC<CardBookProps> = ({
       const provider = window.ethereum;
       const web3 = new Web3(provider as any);
 
+      // MetaMask popup confirm
       const accounts: string[] = await provider.request({
         method: 'eth_requestAccounts',
       });
@@ -59,19 +81,14 @@ const CardBook: React.FC<CardBookProps> = ({
         value: web3.utils.toWei(BOOK_PRICE_ETH, 'ether'),
       });
 
-      const stored = localStorage.getItem('user');
-      if (stored) {
-        const user = JSON.parse(stored);
-
-        await firebaseService.saveTransaction(user.id, {
-          title,
-          hash: tx.transactionHash,
-          from,
-          to: SELLER_ADDRESS,
-          value: BOOK_PRICE_ETH,
-          time: Date.now(),
-        });
-      }
+      await firebaseService.saveTransaction(user.id, {
+        title,
+        hash: tx.transactionHash,
+        from,
+        to: SELLER_ADDRESS,
+        value: BOOK_PRICE_ETH,
+        time: Date.now(),
+      });
 
       alert('Mua thành công!');
     } catch (err) {
@@ -84,6 +101,9 @@ const CardBook: React.FC<CardBookProps> = ({
 
   const priceLabel = hoverPrice ? 'Mua ngay' : `${BOOK_PRICE_ETH} ETH`;
 
+  // =========================================
+  //  HORIZONTAL CARD VERSION
+  // =========================================
   if (horizontal) {
     return (
       <div className={`${className} flex items-start space-x-3 bg-white p-2 rounded-lg border border-gray-200`}>
@@ -91,6 +111,7 @@ const CardBook: React.FC<CardBookProps> = ({
         <div className="flex-1 flex flex-col text-xs text-gray-600">
           <div className="flex items-start justify-between">
             <h3 className="text-sm font-semibold text-gray-800">{title}</h3>
+
             <button
               type="button"
               onClick={handleBuy}
@@ -124,6 +145,9 @@ const CardBook: React.FC<CardBookProps> = ({
     );
   }
 
+  // =========================================
+  //  VERTICAL CARD VERSION
+  // =========================================
   return (
     <div className={`${className} bg-white rounded-lg shadow-md flex flex-col overflow-hidden shrink-0`}>
       <div className={`w-full bg-gray-200 ${imageClassName}`}>

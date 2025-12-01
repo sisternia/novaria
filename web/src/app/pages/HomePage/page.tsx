@@ -1,11 +1,13 @@
 // File: src/app/pages/HomePage/page.tsx
 'use client';
 
+import dynamic from 'next/dynamic';
 import React, { useState } from 'react';
-import Navbar from '../../components/Navbar';
-import Carousel from '../../components/Carousel';
-import NewBooks from '../../components/NewItem';
-import TrendBook from '../../components/TrendItem';
+
+const Navbar = dynamic(() => import('../../components/Navbar'), { ssr: false });
+const Carousel = dynamic(() => import('../../components/Carousel'), { ssr: false });
+const NewBooks = dynamic(() => import('../../components/NewItem'), { ssr: false });
+const TrendBook = dynamic(() => import('../../components/TrendItem'), { ssr: false });
 
 const HomePage: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<'Manga' | 'Light Novel' | 'Manhua' | 'Manhwa'>('Manga');
@@ -41,13 +43,13 @@ const HomePage: React.FC = () => {
     <div className="min-h-screen bg-gray-100">
       <Navbar />
 
-      {/* Nổi bật + Thanh chọn */}
       <div className="max-w-[calc(200px*6+20px*6)] w-full mx-auto px-4 flex items-center justify-between mt-4">
         <h2 className="text-xl font-bold text-gray-800">Nổi bật</h2>
+
         <select
           value={selectedCategory}
           onChange={(e) => setSelectedCategory(e.target.value as any)}
-          className="px-3 py-2 border border-gray-300 rounded-md shadow-sm bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="px-3 py-2 border border-gray-300 rounded-md shadow-sm bg-white text-gray-800"
         >
           <option value="Manga">Manga</option>
           <option value="Light Novel">Light Novel</option>
@@ -56,21 +58,17 @@ const HomePage: React.FC = () => {
         </select>
       </div>
 
-      {/* Carousel */}
       <Carousel
         items={items}
         cardClassName="w-[200px] h-[370px]"
         imageClassName="h-[250px]"
       />
 
-      {/* Mới cập nhật + Xu hướng */}
       <div className="max-w-[calc(200px*6+20px*6)] w-full mx-auto px-4 mt-8 grid grid-cols-1 xl:grid-cols-4 gap-6">
-        {/* Mới cập nhật */}
         <div className="xl:col-span-3">
           <NewBooks books={newItems} />
         </div>
 
-        {/* Xu hướng */}
         <div className="xl:col-span-1">
           <TrendBook books={trendItems} />
         </div>

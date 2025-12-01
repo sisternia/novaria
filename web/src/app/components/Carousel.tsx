@@ -2,8 +2,9 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import dynamic from 'next/dynamic';
+const CardBook = dynamic(() => import('./CardItem'), { ssr: false });
 import { motion } from 'framer-motion';
-import CardBook from './CardItem';
 
 interface Book {
   id: number;
@@ -16,62 +17,59 @@ interface Book {
 
 interface CarouselProps {
   items: Book[];
-  cardClassName?: string; // chỉnh size thẻ bên ngoài
-  imageClassName?: string; // chỉnh size ảnh bên ngoài
+  cardClassName?: string;
+  imageClassName?: string;
 }
 
 const Carousel: React.FC<CarouselProps> = ({ items, cardClassName, imageClassName }) => {
   const [visibleItems, setVisibleItems] = useState(6);
   const [currentIndex, setCurrentIndex] = useState(0);
 
-  const updateVisibleItems = () => {
-    const width = window.innerWidth;
-    if (width >= 1345) setVisibleItems(6);
-    else if (width >= 1079) setVisibleItems(5);
-    else if (width >= 813) setVisibleItems(4);
-    else if (width >= 547) setVisibleItems(3);
-    else setVisibleItems(2);
-  };
-
   useEffect(() => {
-    updateVisibleItems();
-    window.addEventListener('resize', updateVisibleItems);
-    return () => window.removeEventListener('resize', updateVisibleItems);
+    const update = () => {
+      const width = window.innerWidth;
+      if (width >= 1345) setVisibleItems(6);
+      else if (width >= 1079) setVisibleItems(5);
+      else if (width >= 813) setVisibleItems(4);
+      else if (width >= 547) setVisibleItems(3);
+      else setVisibleItems(2);
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
   }, []);
 
   const totalPages = items.length - visibleItems + 1;
-  const cardWidth = 200;
-  const gap = 16;
-  const offset = currentIndex * (cardWidth + gap);
+  const offset = currentIndex * (200 + 16);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentIndex(prev => (prev < totalPages - 1 ? prev + 1 : 0));
+    const timer = setInterval(() => {
+      setCurrentIndex((prev) => (prev < totalPages - 1 ? prev + 1 : 0));
     }, 3000);
-    return () => clearInterval(interval);
+    return () => clearInterval(timer);
   }, [totalPages]);
 
   return (
     <div className="flex flex-col justify-center items-center px-4 py-6">
       <div className="overflow-hidden w-full max-w-[calc(200px*6+16px*5)]">
         <motion.div
-        className="flex space-x-4"
-        animate={{ x: -offset }}
-        transition={{ type: 'spring', stiffness: 80, damping: 20 }}
+          className="flex space-x-4"
+          animate={{ x: -offset }}
+          transition={{ type: 'spring', stiffness: 70, damping: 22 }}
         >
-        {items.map(item => (
+          {items.map((item) => (
             <CardBook
-            key={item.id}
-            image={item.image}
-            title={item.title}
-            chapters={item.chapters}
-            views={item.views}
-            follows={item.follows}
-            className="w-[200px] h-[370px]"
-            imageClassName="h-[300px]"
-            showChapter={true}  // Hiển thị Chương
+              key={item.id}
+              image={item.image}
+              title={item.title}
+              chapters={item.chapters}
+              views={item.views}
+              follows={item.follows}
+              className="w-[200px] h-[370px]"
+              imageClassName="h-[300px]"
+              showChapter
             />
-        ))}
+          ))}
         </motion.div>
       </div>
 
@@ -80,7 +78,7 @@ const Carousel: React.FC<CarouselProps> = ({ items, cardClassName, imageClassNam
           <button
             key={index}
             onClick={() => setCurrentIndex(index)}
-            className={`w-3 h-3 rounded-full transition-colors ${currentIndex === index ? 'bg-black' : 'bg-gray-400'}`}
+            className={`w-3 h-3 rounded-full ${currentIndex === index ? 'bg-black' : 'bg-gray-400'}`}
           />
         ))}
       </div>

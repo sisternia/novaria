@@ -1,6 +1,8 @@
 // File: src/app/components/NewBooks.tsx
-import React from 'react';
-import CardBook from './CardItem';
+'use client';
+
+import dynamic from 'next/dynamic';
+const CardBook = dynamic(() => import('./CardItem'), { ssr: false });
 
 interface Book {
   id: number;
@@ -11,24 +13,13 @@ interface Book {
   follows: number;
 }
 
-interface NewBooksProps {
-  books: Book[];
-}
-
-const NewBooks: React.FC<NewBooksProps> = ({ books }) => {
+export default function NewBooks({ books }: { books: Book[] }) {
   return (
     <div>
       <h2 className="text-xl font-bold text-gray-800 mb-4">Mới cập nhật</h2>
-      <div
-        className="
-          grid gap-2
-          grid-cols-2
-          sm:grid-cols-2
-          md:grid-cols-3
-          lg:grid-cols-4
-        "
-      >
-        {books.map(item => (
+
+      <div className="grid gap-2 grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+        {books.map((item) => (
           <CardBook
             key={item.id}
             image={item.image}
@@ -38,14 +29,10 @@ const NewBooks: React.FC<NewBooksProps> = ({ books }) => {
             follows={item.follows}
             className="w-full h-auto"
             imageClassName="aspect-[3/4] w-full object-cover"
-            showChapter={true}
+            showChapter
           />
         ))}
       </div>
     </div>
   );
-};
-
-export default NewBooks;
-
-
+}
