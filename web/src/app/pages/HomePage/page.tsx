@@ -10,11 +10,13 @@ const NewBooks = dynamic(() => import('../../components/NewItem'), { ssr: false 
 const TrendBook = dynamic(() => import('../../components/TrendItem'), { ssr: false });
 
 const HomePage: React.FC = () => {
-  const [selectedCategory, setSelectedCategory] = useState<'Manga' | 'Light Novel' | 'Manhua' | 'Manhwa'>('Manga');
+  const [selectedCategory, setSelectedCategory] =
+    useState<'Manga' | 'Light Novel' | 'Manhua' | 'Manhwa'>('Manga');
 
+  // FIX: dùng ảnh cố định snapshot → KHÔNG RANDOM
   const items = Array.from({ length: 15 }).map((_, index) => ({
     id: index,
-    image: `https://picsum.photos/200/250?random=${index}`,
+    image: `https://picsum.photos/id/${100 + index}/200/250`,
     title: `${selectedCategory} số ${index + 1}`,
     chapters: 50 + index,
     views: 1000 + index * 20,
@@ -23,7 +25,7 @@ const HomePage: React.FC = () => {
 
   const newItems = Array.from({ length: 12 }).map((_, index) => ({
     id: index,
-    image: `https://picsum.photos/200/250?random=new${index}`,
+    image: `https://picsum.photos/id/${200 + index}/200/250`,
     title: `${selectedCategory} ${index + 1}`,
     chapters: 10 + index,
     views: 500 + index * 15,
@@ -32,7 +34,7 @@ const HomePage: React.FC = () => {
 
   const trendItems = Array.from({ length: 10 }).map((_, index) => ({
     id: index,
-    image: `https://picsum.photos/80/100?random=trend${index}`,
+    image: `https://picsum.photos/id/${300 + index}/80/100`,
     title: `${selectedCategory} ${index + 1}`,
     chapters: 20 + index,
     views: 2000 + index * 30,

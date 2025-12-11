@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { BookOpenIcon, EyeIcon, HeartIcon } from '@heroicons/react/24/outline';
 import Web3 from 'web3';
 import { firebaseService } from '../services/firebase';
+import { useToast } from './ToastProvider';
 
 interface CardBookProps {
   image: string;
@@ -34,53 +35,46 @@ const CardBook: React.FC<CardBookProps> = ({
 }) => {
   const [hoverPrice, setHoverPrice] = useState(false);
   const [isBuying, setIsBuying] = useState(false);
+  const { showToast } = useToast();
 
   const handleBuy = async () => {
-
-    // ======================================
-    // 1) KIỂM TRA LOGIN
-    // ======================================
     const storedUser = localStorage.getItem('user');
     if (!storedUser) {
-      alert('Vui lòng đăng nhập trước khi mua.');
+      showToast("Bạn cần đăng nhập trước khi mua", "error");
       return;
     }
-
+  
     const user = JSON.parse(storedUser);
-
-    // ======================================
-    // 2) KIỂM TRA ĐÃ CONNECT METAMASK CHƯA
-    // ======================================
+  
     const wallet = localStorage.getItem('walletAccount');
     if (!wallet) {
-      alert('Vui lòng kết nối ví MetaMask trước khi mua.');
+      showToast("Bạn cần kết nối ví MetaMask trước khi mua", "error");
       return;
     }
-
+  
     if (!window.ethereum) {
-      alert('Vui lòng cài MetaMask.');
+      showToast("Không tìm thấy MetaMask", "error");
       return;
     }
-
+  
     try {
       setIsBuying(true);
-
+  
       const provider = window.ethereum;
       const web3 = new Web3(provider as any);
-
-      // MetaMask popup confirm
+  
       const accounts: string[] = await provider.request({
         method: 'eth_requestAccounts',
       });
-
+  
       const from = accounts[0];
-
+  
       const tx = await web3.eth.sendTransaction({
         from,
         to: SELLER_ADDRESS,
         value: web3.utils.toWei(BOOK_PRICE_ETH, 'ether'),
       });
-
+  
       await firebaseService.saveTransaction(user.id, {
         title,
         hash: tx.transactionHash,
@@ -89,21 +83,28 @@ const CardBook: React.FC<CardBookProps> = ({
         value: BOOK_PRICE_ETH,
         time: Date.now(),
       });
-
-      alert('Mua thành công!');
-    } catch (err) {
-      console.error(err);
-      alert('Giao dịch thất bại hoặc bị huỷ.');
+  
+      showToast("Thanh toán thành công!", "success");
+    } catch (err: any) {
+      // --------------------------
+      // FIX LỖI META-MASK SPAM CONSOLE
+      // --------------------------
+  
+      if (err?.message?.includes("User denied")) {
+        // không console error nữa!
+        showToast("Bạn đã hủy giao dịch trong MetaMask", "error");
+        return;
+      }
+  
+      // các lỗi khác:
+      showToast("Thanh toán thất bại", "error");
     } finally {
       setIsBuying(false);
     }
-  };
+  };  
 
   const priceLabel = hoverPrice ? 'Mua ngay' : `${BOOK_PRICE_ETH} ETH`;
 
-  // =========================================
-  //  HORIZONTAL CARD VERSION
-  // =========================================
   if (horizontal) {
     return (
       <div className={`${className} flex items-start space-x-3 bg-white p-2 rounded-lg border border-gray-200`}>
@@ -111,7 +112,6 @@ const CardBook: React.FC<CardBookProps> = ({
         <div className="flex-1 flex flex-col text-xs text-gray-600">
           <div className="flex items-start justify-between">
             <h3 className="text-sm font-semibold text-gray-800">{title}</h3>
-
             <button
               type="button"
               onClick={handleBuy}
@@ -145,9 +145,6 @@ const CardBook: React.FC<CardBookProps> = ({
     );
   }
 
-  // =========================================
-  //  VERTICAL CARD VERSION
-  // =========================================
   return (
     <div className={`${className} bg-white rounded-lg shadow-md flex flex-col overflow-hidden shrink-0`}>
       <div className={`w-full bg-gray-200 ${imageClassName}`}>

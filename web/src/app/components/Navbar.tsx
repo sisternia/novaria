@@ -8,6 +8,13 @@ import TransactionModal from './TransactionModal';
 import { firebaseService } from '../services/firebase';
 import Web3 from 'web3';
 
+const HARDHAT_CHAIN = {
+  chainId: "0x7A69", // 31337
+  chainName: "Hardhat Local",
+  rpcUrls: ["http://127.0.0.1:8545"],
+  nativeCurrency: { name: "ETH", symbol: "ETH", decimals: 18 },
+};
+
 const Navbar: React.FC = () => {
   const menuItems = ['Trang chủ', 'Thể loại', 'Lịch sử', 'Theo dõi', 'Xếp hạng', 'Thảo luận'];
 
@@ -24,7 +31,9 @@ const Navbar: React.FC = () => {
   const [openModal, setOpenModal] = useState(false);
   const [transactions, setTransactions] = useState<any[]>([]);
 
-  // Load user + ví khi load website
+  // -------------------------
+  // LOAD USER + WALLET
+  // -------------------------
   useEffect(() => {
     const stored = localStorage.getItem('user');
     if (stored) {
@@ -40,7 +49,9 @@ const Navbar: React.FC = () => {
     }
   }, []);
 
-  // Load lịch sử
+  // -------------------------
+  // LOAD TRANSACTIONS
+  // -------------------------
   const loadTransactions = async () => {
     if (!userInfo) return;
 
@@ -50,7 +61,9 @@ const Navbar: React.FC = () => {
     setOpenModal(true);
   };
 
-  // Logout
+  // -------------------------
+  // LOGOUT
+  // -------------------------
   const handleLogout = () => {
     localStorage.removeItem('user');
     localStorage.removeItem('walletAccount');
@@ -60,7 +73,9 @@ const Navbar: React.FC = () => {
     setBalance(null);
   };
 
-  // Responsive
+  // -------------------------
+  // RESPONSIVE
+  // -------------------------
   useEffect(() => {
     const handleResize = () => {
       if (window.innerWidth >= 960) {
@@ -70,48 +85,67 @@ const Navbar: React.FC = () => {
         setIsMobile(true);
       }
     };
+
     handleResize();
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Get ETH balance
+  // -------------------------
+  // GET BALANCE
+  // -------------------------
   const getBalance = async (address: string) => {
     try {
       const web3 = new Web3(window.ethereum);
       const wei = await web3.eth.getBalance(address);
       const eth = web3.utils.fromWei(wei, 'ether');
       setBalance(parseFloat(eth).toFixed(4));
-    } catch (e) {
-      console.error(e);
+    } catch (error) {
+      console.error("Balance error:", error);
     }
   };
 
-  // Connect MetaMask
+  // -------------------------
+  // CONNECT METAMASK + FORCE HARDHAT NETWORK
+  // -------------------------
   const connectMetaMask = async () => {
     if (!window.ethereum) {
-      alert('Vui lòng cài MetaMask.');
+      alert("Vui lòng cài MetaMask.");
       return;
     }
 
     try {
       setIsConnecting(true);
 
+      // Force switch to Hardhat chain
+      try {
+        await window.ethereum.request({
+          method: "wallet_switchEthereumChain",
+          params: [{ chainId: HARDHAT_CHAIN.chainId }],
+        });
+      } catch (switchError: any) {
+
+        // nếu chain chưa được add thì add luôn
+        if (switchError.code === 4902) {
+          await window.ethereum.request({
+            method: "wallet_addEthereumChain",
+            params: [HARDHAT_CHAIN],
+          });
+        }
+      }
+
       const accounts: string[] = await window.ethereum.request({
-        method: 'eth_requestAccounts',
+        method: "eth_requestAccounts",
       });
 
-      if (accounts && accounts.length > 0) {
-        const acc = accounts[0];
+      const acc = accounts[0];
+      setWalletAccount(acc);
+      localStorage.setItem('walletAccount', acc);
 
-        setWalletAccount(acc);
-        localStorage.setItem('walletAccount', acc); // LƯU VÍ CHO CARDITEM
-
-        await getBalance(acc);
-      }
+      await getBalance(acc);
     } catch (error) {
       console.error(error);
-      alert('Kết nối MetaMask thất bại hoặc bị hủy.');
+      alert("Kết nối MetaMask thất bại.");
     } finally {
       setIsConnecting(false);
     }
@@ -122,12 +156,15 @@ const Navbar: React.FC = () => {
       ? `${walletAccount.slice(0, 6)}...${walletAccount.slice(-4)}`
       : walletAccount;
 
+  // -------------------------
+  // UI
+  // -------------------------
   return (
     <>
       <nav className="w-full bg-white shadow-md px-6 py-3 flex items-center justify-between relative">
         <div className="text-2xl font-bold text-black z-20">Novaria</div>
 
-        <div className={`${isMobile ? 'hidden' : 'flex'} space-x-6 text-black font-medium`}>
+        <div className={`${isMobile ? "hidden" : "flex"} space-x-6 text-black font-medium`}>
           {menuItems.map((item) => (
             <div key={item} className="hover:text-gray-700 cursor-pointer">
               {item}
@@ -157,14 +194,14 @@ const Navbar: React.FC = () => {
               {walletAccount
                 ? `${shortAccount} | ${balance} ETH`
                 : isConnecting
-                ? 'Đang kết nối...'
-                : 'Kết nối Metamask'}
+                ? "Đang kết nối..."
+                : "Kết nối Metamask"}
             </button>
           )}
 
           <DropItemAccount
             isLoggedIn={isLoggedIn}
-            username={userInfo?.username || ''}
+            username={userInfo?.username || ""}
             onLogout={handleLogout}
             onOpenTransactions={loadTransactions}
           />
@@ -174,7 +211,11 @@ const Navbar: React.FC = () => {
               className="absolute left-1/2 -translate-x-1/2 z-20 cursor-pointer"
               onClick={() => setMenuOpen(!menuOpen)}
             >
-              {menuOpen ? <XMarkIcon className="w-6 h-6 text-black" /> : <Bars3Icon className="w-6 h-6 text-black" />}
+              {menuOpen ? (
+                <XMarkIcon className="w-6 h-6 text-black" />
+              ) : (
+                <Bars3Icon className="w-6 h-6 text-black" />
+              )}
             </div>
           )}
         </div>
@@ -182,7 +223,10 @@ const Navbar: React.FC = () => {
         {isMobile && menuOpen && (
           <div className="absolute top-full left-0 w-full bg-white shadow-md flex flex-col items-start px-6 py-4 z-10">
             {menuItems.map((item) => (
-              <div key={item} className="w-full py-2 text-black font-medium border-b border-gray-200 cursor-pointer">
+              <div
+                key={item}
+                className="w-full py-2 text-black font-medium border-b border-gray-200 cursor-pointer"
+              >
                 {item}
               </div>
             ))}
