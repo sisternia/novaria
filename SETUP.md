@@ -1,5 +1,3 @@
-````md
-# SETUP.md  
 ## Hướng dẫn cài đặt & chạy dự án Market Book (Hardhat + NextJS)
 
 Tài liệu này mô tả các bước **thiết lập Blockchain (Hardhat)** và **Frontend (NextJS)** cho dự án Market Book.  
