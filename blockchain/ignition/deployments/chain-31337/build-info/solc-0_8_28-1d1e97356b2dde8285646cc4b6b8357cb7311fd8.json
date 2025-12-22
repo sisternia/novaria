@@ -1,0 +1,39 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_28-1d1e97356b2dde8285646cc4b6b8357cb7311fd8",
+  "solcVersion": "0.8.28",
+  "solcLongVersion": "0.8.28+commit.7893614a",
+  "userSourceNameMap": {
+    "contracts/Comic.sol": "project/contracts/Comic.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "cancun",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode",
+            "evm.deployedBytecode",
+            "evm.methodIdentifiers",
+            "metadata"
+          ]
+        }
+      },
+      "remappings": []
+    },
+    "sources": {
+      "project/contracts/Comic.sol": {
+        "content": "// SPDX-License-Identifier: UNLICENSED\r\npragma solidity ^0.8.28;\r\n\r\ncontract Comic {\r\n    struct ComicItem {\r\n        uint256 id;\r\n        address creator;\r\n    }\r\n\r\n    uint256 public constant PRICE = 1 ether;\r\n    uint256 public totalComics;\r\n\r\n    mapping(uint256 => ComicItem) public comics;\r\n\r\n    event ComicCreated(uint256 indexed id, address creator);\r\n    event ComicPurchased(uint256 indexed id, address buyer, uint256 price);\r\n\r\n    function buyComic(uint256 comicId) external payable {\r\n        require(msg.value == PRICE, \"Price must be exactly 1 ETH\");\r\n\r\n        // 👉 AUTO CREATE nếu chưa tồn tại\r\n        if (comics[comicId].id == 0) {\r\n            comics[comicId] = ComicItem({\r\n                id: comicId,\r\n                creator: msg.sender\r\n            });\r\n\r\n            if (comicId > totalComics) {\r\n                totalComics = comicId;\r\n            }\r\n\r\n            emit ComicCreated(comicId, msg.sender);\r\n        }\r\n\r\n        payable(comics[comicId].creator).transfer(msg.value);\r\n\r\n        emit ComicPurchased(comicId, msg.sender, msg.value);\r\n    }\r\n}\r\n"
+      }
+    }
+  }
+}

@@ -22,6 +22,7 @@ export default function NewBooks({ books }: { books: Book[] }) {
         {books.map((item) => (
           <CardBook
             key={item.id}
+            comicId={item.id} // Added comicId property
             image={item.image}
             title={item.title}
             chapters={item.chapters}

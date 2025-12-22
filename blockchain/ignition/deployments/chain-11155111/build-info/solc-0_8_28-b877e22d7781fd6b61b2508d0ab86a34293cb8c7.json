@@ -1,0 +1,39 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_28-b877e22d7781fd6b61b2508d0ab86a34293cb8c7",
+  "solcVersion": "0.8.28",
+  "solcLongVersion": "0.8.28+commit.7893614a",
+  "userSourceNameMap": {
+    "contracts/Comic.sol": "project/contracts/Comic.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "cancun",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode",
+            "evm.deployedBytecode",
+            "evm.methodIdentifiers",
+            "metadata"
+          ]
+        }
+      },
+      "remappings": []
+    },
+    "sources": {
+      "project/contracts/Comic.sol": {
+        "content": "// SPDX-License-Identifier: UNLICENSED\r\npragma solidity ^0.8.28;\r\n\r\ncontract Comic {\r\n    struct ComicItem {\r\n        uint256 id;\r\n        string title;\r\n        string description;\r\n        string coverUrl;\r\n        string author;\r\n        string metadata; // JSON string (firebase-like)\r\n        address owner;\r\n        bool sold;\r\n    }\r\n\r\n    uint256 public constant PRICE = 1 ether;\r\n    uint256 public totalComics;\r\n\r\n    mapping(uint256 => ComicItem) public comics;\r\n\r\n    event ComicCreated(\r\n        uint256 indexed id,\r\n        string title,\r\n        address indexed owner\r\n    );\r\n\r\n    event ComicPurchased(\r\n        uint256 indexed id,\r\n        address indexed buyer,\r\n        uint256 price\r\n    );\r\n\r\n    function createComic(\r\n        string calldata title,\r\n        string calldata description,\r\n        string calldata coverUrl,\r\n        string calldata author,\r\n        string calldata metadata\r\n    ) external {\r\n        totalComics++;\r\n\r\n        comics[totalComics] = ComicItem({\r\n            id: totalComics,\r\n            title: title,\r\n            description: description,\r\n            coverUrl: coverUrl,\r\n            author: author,\r\n            metadata: metadata,\r\n            owner: msg.sender,\r\n            sold: false\r\n        });\r\n\r\n        emit ComicCreated(totalComics, title, msg.sender);\r\n    }\r\n\r\n    function buyComic(uint256 comicId) external payable {\r\n        ComicItem storage comic = comics[comicId];\r\n\r\n        require(comic.id != 0, \"Comic not found\");\r\n        require(!comic.sold, \"Comic already sold\");\r\n        require(msg.value == PRICE, \"Price must be exactly 1 ETH\");\r\n\r\n        address seller = comic.owner;\r\n        comic.owner = msg.sender;\r\n        comic.sold = true;\r\n\r\n        payable(seller).transfer(msg.value);\r\n\r\n        emit ComicPurchased(comicId, msg.sender, msg.value);\r\n    }\r\n\r\n    function getComic(uint256 comicId) external view returns (ComicItem memory) {\r\n        return comics[comicId];\r\n    }\r\n}\r\n"
+      }
+    }
+  }
+}

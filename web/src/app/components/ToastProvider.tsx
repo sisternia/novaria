@@ -1,3 +1,4 @@
+// components/ToastProvider.tsx
 'use client';
 
 import React, { createContext, useContext, useState } from 'react';
@@ -6,10 +7,11 @@ interface Toast {
   id: number;
   message: string;
   type: 'success' | 'error';
+  error?: any; // giữ lỗi gốc
 }
 
 interface ToastContextType {
-  showToast: (msg: string, type: 'success' | 'error') => void;
+  showToast: (msg: string, type: 'success' | 'error', error?: any) => void;
 }
 
 const ToastContext = createContext<ToastContextType | null>(null);
@@ -19,9 +21,25 @@ export const useToast = () => useContext(ToastContext)!;
 export const ToastProvider = ({ children }: { children: React.ReactNode }) => {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
-  const showToast = (message: string, type: 'success' | 'error') => {
+  const showToast = (message: string, type: 'success' | 'error', error?: any) => {
     const id = Date.now();
-    setToasts(prev => [...prev, { id, message, type }]);
+
+    // ---- LOG CHI TIẾT RA CONSOLE ----
+    if (type === 'error') {
+      console.group(`[Toast Error] ${message}`);
+      if (error) {
+        console.error(error);
+        if (error?.code) console.error('Code:', error.code);
+        if (error?.message) console.error('Message:', error.message);
+        if (error?.data) console.error('Data:', error.data);
+        if (error?.stack) console.error('Stack:', error.stack);
+      }
+      console.groupEnd();
+    } else {
+      console.log(`[Toast Success] ${message}`);
+    }
+
+    setToasts(prev => [...prev, { id, message, type, error }]);
 
     setTimeout(() => {
       setToasts(prev => prev.filter(t => t.id !== id));

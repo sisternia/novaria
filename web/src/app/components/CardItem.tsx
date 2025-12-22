@@ -1,10 +1,11 @@
 // File: src/app/components/CardItem.tsx
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BookOpenIcon, EyeIcon, HeartIcon } from '@heroicons/react/24/outline';
 import Web3 from 'web3';
-import { firebaseService } from '../services/firebase';
+import ComicABI from '@/contracts/abi/Comic.json';
+import { CONTRACT_ADDRESSES } from '@/contracts/addresses';
 import { useToast } from './ToastProvider';
 
 interface CardBookProps {
@@ -13,13 +14,13 @@ interface CardBookProps {
   chapters: number;
   views: number;
   follows: number;
+  comicId: number;
   className?: string;
   imageClassName?: string;
   showChapter?: boolean;
   horizontal?: boolean;
 }
 
-const SELLER_ADDRESS = '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266';
 const BOOK_PRICE_ETH = '1';
 
 const CardBook: React.FC<CardBookProps> = ({
@@ -28,6 +29,7 @@ const CardBook: React.FC<CardBookProps> = ({
   chapters,
   views,
   follows,
+  comicId,
   className,
   imageClassName,
   showChapter = false,
@@ -35,75 +37,85 @@ const CardBook: React.FC<CardBookProps> = ({
 }) => {
   const [hoverPrice, setHoverPrice] = useState(false);
   const [isBuying, setIsBuying] = useState(false);
+  const [owned, setOwned] = useState(false);
   const { showToast } = useToast();
 
+  // kiểm tra đã mua chưa (theo ví hiện tại)
+  useEffect(() => {
+    const checkOwned = async () => {
+      if (!window.ethereum) return;
+
+      const web3 = new Web3(window.ethereum as any);
+      const accounts = await web3.eth.getAccounts();
+      if (!accounts[0]) return;
+
+      const contract = new web3.eth.Contract(
+        ComicABI.abi as any,
+        CONTRACT_ADDRESSES.localhost.Comic
+      );
+
+      try {
+        const result = await contract.methods
+          .hasPurchased(comicId, accounts[0])
+          .call();
+        setOwned(Boolean(result));
+      } catch {
+        setOwned(false);
+      }
+    };
+
+    checkOwned();
+  }, [comicId]);
+
   const handleBuy = async () => {
-    const storedUser = localStorage.getItem('user');
-    if (!storedUser) {
-      showToast("Bạn cần đăng nhập trước khi mua", "error");
-      return;
-    }
-  
-    const user = JSON.parse(storedUser);
-  
-    const wallet = localStorage.getItem('walletAccount');
-    if (!wallet) {
-      showToast("Bạn cần kết nối ví MetaMask trước khi mua", "error");
-      return;
-    }
-  
     if (!window.ethereum) {
-      showToast("Không tìm thấy MetaMask", "error");
+      showToast('Không tìm thấy MetaMask', 'error');
       return;
     }
-  
+
     try {
       setIsBuying(true);
-  
-      const provider = window.ethereum;
-      const web3 = new Web3(provider as any);
-  
-      const accounts: string[] = await provider.request({
-        method: 'eth_requestAccounts',
-      });
-  
+
+      const web3 = new Web3(window.ethereum as any);
+      const accounts = await web3.eth.requestAccounts();
       const from = accounts[0];
-  
-      const tx = await web3.eth.sendTransaction({
+
+      const contract = new web3.eth.Contract(
+        ComicABI.abi as any,
+        CONTRACT_ADDRESSES.localhost.Comic
+      );
+
+      const tx = await contract.methods.buyComic(comicId).send({
         from,
-        to: SELLER_ADDRESS,
         value: web3.utils.toWei(BOOK_PRICE_ETH, 'ether'),
       });
-  
-      await firebaseService.saveTransaction(user.id, {
+
+      setOwned(true);
+
+      const history = JSON.parse(localStorage.getItem('transactions') || '[]');
+      history.unshift({
         title,
         hash: tx.transactionHash,
         from,
-        to: SELLER_ADDRESS,
+        to: CONTRACT_ADDRESSES.localhost.Comic,
         value: BOOK_PRICE_ETH,
         time: Date.now(),
       });
-  
-      showToast("Thanh toán thành công!", "success");
+      localStorage.setItem('transactions', JSON.stringify(history));
+
+      showToast('Thanh toán thành công!', 'success');
     } catch (err: any) {
-      // --------------------------
-      // FIX LỖI META-MASK SPAM CONSOLE
-      // --------------------------
-  
-      if (err?.message?.includes("User denied")) {
-        // không console error nữa!
-        showToast("Bạn đã hủy giao dịch trong MetaMask", "error");
-        return;
-      }
-  
-      // các lỗi khác:
-      showToast("Thanh toán thất bại", "error");
+      showToast(err?.message || 'Thanh toán thất bại', 'error', err);
     } finally {
       setIsBuying(false);
     }
-  };  
+  };
 
-  const priceLabel = hoverPrice ? 'Mua ngay' : `${BOOK_PRICE_ETH} ETH`;
+  const priceLabel = owned
+    ? 'Đã mua'
+    : hoverPrice
+    ? 'Mua ngay'
+    : `${BOOK_PRICE_ETH} ETH`;
 
   if (horizontal) {
     return (
@@ -115,7 +127,7 @@ const CardBook: React.FC<CardBookProps> = ({
             <button
               type="button"
               onClick={handleBuy}
-              disabled={isBuying}
+              disabled={isBuying || owned}
               onMouseEnter={() => setHoverPrice(true)}
               onMouseLeave={() => setHoverPrice(false)}
               className="ml-2 text-[11px] font-semibold px-2 py-1 rounded-full border border-black hover:bg-black hover:text-white transition-colors disabled:opacity-60"
@@ -158,7 +170,7 @@ const CardBook: React.FC<CardBookProps> = ({
           <button
             type="button"
             onClick={handleBuy}
-            disabled={isBuying}
+            disabled={isBuying || owned}
             onMouseEnter={() => setHoverPrice(true)}
             onMouseLeave={() => setHoverPrice(false)}
             className="ml-2 text-[11px] font-semibold px-2 py-1 rounded-full border border-black hover:bg-black hover:text-white transition-colors disabled:opacity-60"

@@ -65,6 +65,7 @@ const Carousel: React.FC<CarouselProps> = ({ items, cardClassName, imageClassNam
               chapters={item.chapters}
               views={item.views}
               follows={item.follows}
+              comicId={item.id} // Added comicId here
               className="w-[200px] h-[370px]"
               imageClassName="h-[300px]"
               showChapter

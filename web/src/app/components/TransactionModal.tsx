@@ -1,110 +1,73 @@
 // app/components/TransactionModal.tsx
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+
+interface Tx {
+  title: string;
+  hash: string;
+  from: string;
+  to: string;
+  value: string;
+  time: number;
+}
 
 interface Props {
   open: boolean;
   onClose: () => void;
-  transactions: any[];
 }
 
-const TransactionModal: React.FC<Props> = ({ open, onClose, transactions }) => {
-  const [detail, setDetail] = useState<any | null>(null);
+const TransactionModal: React.FC<Props> = ({ open, onClose }) => {
+  const [transactions, setTransactions] = useState<Tx[]>([]);
+  const [detail, setDetail] = useState<Tx | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      const data = JSON.parse(localStorage.getItem('transactions') || '[]');
+      setTransactions(data);
+    }
+  }, [open]);
 
   if (!open) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      {/* FADE BACKGROUND */}
-      <div
-        className="absolute inset-0 bg-black bg-opacity-50"
-        onClick={() => {
-          setDetail(null);
-          onClose();
-        }}
-      />
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+      <div className="relative bg-white w-full max-w-3xl rounded-lg p-8 z-50">
 
-      {/* MAIN MODAL */}
-      <div className="relative bg-white w-full max-w-3xl rounded-lg shadow-lg p-8 z-50">
-
-        {/* TITLE */}
         <h2 className="text-2xl font-bold mb-6">
           {detail ? 'Chi tiết giao dịch' : 'Lịch sử giao dịch'}
         </h2>
 
-        {/* DETAIL VIEW */}
         {detail ? (
-          <div className="space-y-4 text-[15px] leading-relaxed">
-
-            <p><strong>Truyện:</strong> {detail.title}</p>
-
-            <p>
-              <strong>Transaction Hash:</strong><br />
-              <span className="break-all text-gray-700">{detail.hash}</span>
-            </p>
-
-            <p>
-              <strong>From:</strong><br />
-              <span className="break-all text-gray-700">{detail.from}</span>
-            </p>
-
-            <p>
-              <strong>To:</strong><br />
-              <span className="break-all text-gray-700">{detail.to}</span>
-            </p>
-
-            <p><strong>Value:</strong> {detail.value} ETH</p>
-
-            <p>
-              <strong>Thời gian:</strong> {new Date(detail.time).toLocaleString()}
-            </p>
-
-            <button
-              className="mt-6 w-full bg-black text-white py-3 rounded-md text-[16px]"
-              onClick={() => setDetail(null)}
-            >
+          <div className="space-y-4 text-sm">
+            <p><b>Truyện:</b> {detail.title}</p>
+            <p><b>Hash:</b><br />{detail.hash}</p>
+            <p><b>From:</b><br />{detail.from}</p>
+            <p><b>To:</b><br />{detail.to}</p>
+            <p><b>Value:</b> {detail.value} ETH</p>
+            <p><b>Thời gian:</b> {new Date(detail.time).toLocaleString()}</p>
+            <button className="w-full bg-black text-white py-3 rounded" onClick={() => setDetail(null)}>
               Quay lại
             </button>
           </div>
         ) : (
           <>
-            {/* LIST */}
-            <div className="space-y-3 max-h-[400px] overflow-y-auto pr-1">
-              {transactions.length === 0 ? (
-                <p className="text-gray-600 text-center">Chưa có giao dịch nào</p>
-              ) : (
-                transactions.map((tx, i) => (
-                  <div
-                    key={i}
-                    className="border rounded-md p-4 flex items-center justify-between hover:bg-gray-50 transition"
-                  >
-                    {/* LEFT SECTION */}
-                    <div>
-                      <p className="font-semibold text-black text-[16px]">{tx.title}</p>
-                      <p className="text-sm text-gray-600">{tx.value} ETH</p>
-                    </div>
-
-                    {/* BUTTON */}
-                    <button
-                      className="px-4 py-2 text-sm bg-black text-white rounded-md hover:opacity-80 transition"
-                      onClick={() => setDetail(tx)}
-                    >
-                      Xem chi tiết
-                    </button>
+            <div className="space-y-3 max-h-[400px] overflow-y-auto">
+              {transactions.length === 0 && <p className="text-center text-gray-500">Chưa có giao dịch</p>}
+              {transactions.map((tx, i) => (
+                <div key={i} className="border p-4 rounded flex justify-between">
+                  <div>
+                    <p className="font-semibold">{tx.title}</p>
+                    <p className="text-sm text-gray-600">{tx.value} ETH</p>
                   </div>
-                ))
-              )}
+                  <button className="bg-black text-white px-4 py-2 rounded" onClick={() => setDetail(tx)}>
+                    Xem
+                  </button>
+                </div>
+              ))}
             </div>
-
-            {/* CLOSE */}
-            <button
-              className="mt-6 w-full bg-black text-white py-3 rounded-md"
-              onClick={() => {
-                setDetail(null);
-                onClose();
-              }}
-            >
+            <button className="mt-6 w-full bg-black text-white py-3 rounded" onClick={onClose}>
               Đóng
             </button>
           </>

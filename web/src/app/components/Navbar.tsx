@@ -156,9 +156,6 @@ const Navbar: React.FC = () => {
       ? `${walletAccount.slice(0, 6)}...${walletAccount.slice(-4)}`
       : walletAccount;
 
-  // -------------------------
-  // UI
-  // -------------------------
   return (
     <>
       <nav className="w-full bg-white shadow-md px-6 py-3 flex items-center justify-between relative">

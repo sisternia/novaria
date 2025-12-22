@@ -59,6 +59,7 @@ const TrendBook: React.FC<TrendBookProps> = ({ books }) => {
               chapters={item.chapters}
               views={item.views}
               follows={item.follows}
+              comicId={item.id} // Added comicId
               className="flex-1"
               imageClassName="w-18 h-26 object-cover rounded-md"
               showChapter={true}
